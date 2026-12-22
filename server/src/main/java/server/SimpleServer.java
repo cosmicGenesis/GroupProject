@@ -5,7 +5,7 @@ import server.ocsf.ConnectionToClient;
 
 import java.io.IOException;
 
-import utils.notifs.Warning;
+import entities.utils.notifs.Warning;
 
 public class SimpleServer extends AbstractServer {
 
