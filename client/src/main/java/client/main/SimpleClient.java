@@ -1,10 +1,10 @@
 package client.main;
 
-import client.utils.WarningEvent;
+import client.events.WarningEvent;
 import org.greenrobot.eventbus.EventBus;
 
 import client.ocsf.AbstractClient;
-import utils.notifs.Warning;
+import entities.utils.notifs.Warning;
 
 public class SimpleClient extends AbstractClient {
 	

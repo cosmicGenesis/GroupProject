@@ -1,4 +1,4 @@
-package utils.communication;
+package entities.utils.communication;
 
 import java.io.Serializable;
 

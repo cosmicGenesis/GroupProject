@@ -1,6 +1,6 @@
 package client.main;
 
-import client.utils.WarningEvent;
+import client.events.WarningEvent;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;

@@ -1,4 +1,4 @@
-package utils.notifs;
+package entities.utils.notifs;
 
 import java.io.Serializable;
 import java.time.LocalTime;

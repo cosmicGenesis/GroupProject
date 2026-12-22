@@ -1,6 +1,6 @@
-package client.utils;
+package client.events;
 
-import utils.notifs.Warning;
+import entities.utils.notifs.Warning;
 public class WarningEvent {
 	private Warning warning;
 
