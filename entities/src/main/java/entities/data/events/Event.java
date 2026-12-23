@@ -6,10 +6,7 @@ import entities.data.users.Supplier;
 import javax.persistence.*;
 import java.io.Serializable;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @Entity
 @Table(name = "events")
@@ -19,7 +16,8 @@ public class Event implements Serializable {
     public enum EventStatus {
         OPEN,
         CLOSED,
-        FULFILLED
+        FULFILLED,
+        CANCELED
     }
 
     @Id
@@ -55,7 +53,7 @@ public class Event implements Serializable {
             orphanRemoval = true,
             fetch = FetchType.LAZY
     )
-    private List<Order> orders = new ArrayList<>();
+    private Set<Order> orders = new HashSet<>();
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
@@ -137,12 +135,26 @@ public class Event implements Serializable {
         this.client = client;
     }
 
-    public List<Order> getOrders() {
+    public Set<Order> getOrders() {
         return orders;
     }
 
-    public void setOrders(List<Order> orders) {
-        this.orders = orders;
+    public void setOrders(Set<Order> orders) {
+        if (this.orders == orders) {
+            return; // prevents wiping the set if someone passes event.getOrders() back in
+        }
+
+        // Clear existing orders and break their back-reference safely
+        for (Order old : new ArrayList<>(this.orders)) {
+            removeOrder(old);
+        }
+
+        // Add incoming orders while syncing the owning site reference
+        if (orders != null) {
+            for (Order o : orders) {
+                addOrder(o);
+            }
+        }
     }
 
     public Set<Supplier> getCandidates() {
@@ -150,22 +162,27 @@ public class Event implements Serializable {
     }
 
     public void setCandidates(Set<Supplier> candidates) {
-        this.candidates = candidates;
+        if(candidates == null){
+            this.candidates = new HashSet<>();
+        } else {
+            this.candidates = candidates;
+        }
     }
 
     public int getId() {
         return id;
     }
 
-    //funcs
+    //addders/removers
     public void addOrder(Order order) {
-        orders.add(order);
         order.setEvent(this);
+        orders.add(order);
     }
 
     public void removeOrder(Order order) {
-        orders.remove(order);
-        order.setEvent(null);
+        if(orders.remove(order)) {
+            order.setEvent(null);
+        }
     }
 
     public void addCandidate(Supplier candidate) {
@@ -174,5 +191,20 @@ public class Event implements Serializable {
 
     public void removeCandidate(Supplier candidate){
         this.candidates.remove(candidate);
+    }
+
+    //funcs
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) { return true; }
+        if (!(o instanceof Event)) return false;
+        Event event = (Event) o;
+        return id != 0 && id == event.id;
+    }
+
+    @Override
+    public int hashCode() {
+        return Event.class.hashCode();
     }
 }
