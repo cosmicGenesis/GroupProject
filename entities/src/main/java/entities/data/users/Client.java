@@ -10,6 +10,8 @@ import java.util.List;
 @Table(name = "clients")
 @PrimaryKeyJoinColumn(name="user_id")
 public class Client extends User {
+    private static final long serialVersionUID = 1L;
+
     @Column
     private double balance;
 

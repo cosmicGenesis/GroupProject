@@ -6,6 +6,8 @@ import javax.persistence.*;
 @Table(name = "admins")
 @PrimaryKeyJoinColumn(name="user_id")
 public class SystemAdmin extends User{
+    private static final long serialVersionUID = 1L;
+
     //ctor
     public SystemAdmin() {
         super();

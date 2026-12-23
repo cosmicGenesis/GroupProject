@@ -6,6 +6,8 @@ import javax.persistence.*;
 @Table(name = "service_reps")
 @PrimaryKeyJoinColumn(name="user_id")
 public class CustomerServiceRep extends User{
+    private static final long serialVersionUID = 1L;
+
     //ctors
     public CustomerServiceRep() {
         super();

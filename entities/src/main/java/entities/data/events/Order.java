@@ -1,9 +1,6 @@
 package entities.data.events;
 
-import com.sun.jdi.PrimitiveValue;
 import entities.data.users.Supplier;
-import org.hibernate.annotations.OnDelete;
-import org.hibernate.annotations.OnDeleteAction;
 
 import javax.persistence.*;
 import java.io.Serializable;
@@ -131,5 +128,20 @@ public class Order implements Serializable {
 
     public int getId() {
         return id;
+    }
+
+    //funcs
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) { return true; }
+        if (!(o instanceof Order)) return false;
+        Order order = (Order) o;
+        return id != 0 && id == order.id;
+    }
+
+    @Override
+    public int hashCode() {
+        return Order.class.hashCode();
     }
 }
