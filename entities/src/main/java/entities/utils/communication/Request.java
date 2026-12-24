@@ -14,7 +14,11 @@ public class Request implements Serializable {
         LOGIN,
         CROSSMATCH,
         AI_CHAT,
-        GENERATE_REPORT
+        GENERATE_REPORT,
+        REGISTER,
+        LOGOUT,
+        GET_PROFILE,
+        UPDATE_PROFILE
     }
 
     //Fields
