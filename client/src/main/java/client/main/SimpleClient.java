@@ -1,9 +1,12 @@
 package client.main;
 
+import client.events.ConnectionClosedEvent;
+import client.events.ResponseEvent;
 import client.events.WarningEvent;
 import org.greenrobot.eventbus.EventBus;
 
 import client.ocsf.AbstractClient;
+import entities.utils.communication.Request;
 import entities.utils.notifs.Warning;
 
 public class SimpleClient extends AbstractClient {
@@ -18,8 +21,15 @@ public class SimpleClient extends AbstractClient {
 	protected void handleMessageFromServer(Object msg) {
 		if (msg.getClass().equals(Warning.class)) {
 			EventBus.getDefault().post(new WarningEvent((Warning) msg));
+		} else if (msg instanceof Request) {
+			EventBus.getDefault().post(new ResponseEvent((Request) msg));
 		}
 
+	}
+
+	@Override
+	protected void connectionClosed() {
+		EventBus.getDefault().post(new ConnectionClosedEvent());
 	}
 
 	//singleton, no client should create two connections

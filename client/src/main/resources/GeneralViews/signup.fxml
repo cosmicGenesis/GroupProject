@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox alignment="TOP_CENTER" spacing="10.0" xmlns="http://javafx.com/javafx/14" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.controllers.GeneralViews.SignupController">
+   <fx:define>
+      <ToggleGroup fx:id="accountType" />
+   </fx:define>
+   <children>
+      <Label text="Create an account" />
+      <VBox fx:id="form" maxWidth="360.0" spacing="6.0">
+         <children>
+            <HBox spacing="20.0">
+               <children>
+                  <RadioButton fx:id="clientRadio" selected="true" text="Client" toggleGroup="$accountType" />
+                  <RadioButton fx:id="supplierRadio" text="Supplier" toggleGroup="$accountType" />
+               </children>
+            </HBox>
+            <Label text="Username" />
+            <TextField fx:id="usernameField" />
+            <Label text="Password" />
+            <PasswordField fx:id="passwordField" />
+            <Label text="Confirm password" />
+            <PasswordField fx:id="confirmField" />
+            <Label text="Full name" />
+            <TextField fx:id="fullNameField" />
+            <VBox fx:id="supplierBox" spacing="6.0">
+               <children>
+                  <Label text="About your business" />
+                  <TextArea fx:id="detailsArea" prefRowCount="3" wrapText="true" />
+               </children>
+            </VBox>
+            <Button fx:id="signupButton" defaultButton="true" mnemonicParsing="false" onAction="#signup" text="Sign up" />
+         </children>
+      </VBox>
+      <Label fx:id="messageLabel" wrapText="true" />
+      <Button fx:id="backButton" mnemonicParsing="false" onAction="#goBack" text="Back" />
+   </children>
+   <padding>
+      <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
+   </padding>
+</VBox>
