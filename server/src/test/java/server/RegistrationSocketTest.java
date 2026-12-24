@@ -1,0 +1,163 @@
+package server;
+
+import entities.data.users.Supplier.SupplierStatus;
+import entities.data.users.SystemAdmin;
+import entities.utils.communication.Request;
+import entities.utils.communication.Request.RequestType;
+import entities.utils.communication.payloads.requests.*;
+import entities.utils.communication.payloads.responses.UserInfo;
+import entities.utils.notifs.Warning;
+import org.junit.AfterClass;
+import org.junit.BeforeClass;
+import org.junit.Test;
+import server.db.MySqlTestSupport;
+
+import java.io.*;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.sql.Connection;
+
+import static org.junit.Assert.*;
+
+/**
+ * Talks to a real SimpleServer over TCP, the way the client does.
+ */
+public class RegistrationSocketTest {
+    private static final String PASSWORD = "password1";
+
+    private static Connection jdbc;
+    private static SimpleServer server;
+    private static int port;
+
+    @BeforeClass
+    public static void startServer() throws Exception {
+        jdbc = MySqlTestSupport.connect();
+        try (ServerSocket free = new ServerSocket(0)) {
+            port = free.getLocalPort();
+        }
+        server = new SimpleServer(port);
+        server.listen();
+    }
+
+    @AfterClass
+    public static void stopServer() throws Exception {
+        if (server != null) {
+            server.close();
+        }
+        if (jdbc != null) {
+            jdbc.close();
+        }
+    }
+
+    @Test
+    public void supplierRegistersEditsAndLogsBackIn() throws Exception {
+        try (TestClient client = new TestClient()) {
+            UserInfo registered = client.succeed(RequestType.REGISTER,
+                    new RegisterSupplierRequest("sock_dj", PASSWORD, "DJ", "old"));
+            assertEquals(SupplierStatus.PENDING, registered.getSupplierStatus());
+            // registering also logs in
+            assertEquals("old", client.<UserInfo>succeed(RequestType.GET_PROFILE, null).getDetails());
+            client.succeed(RequestType.UPDATE_PROFILE, new UpdateProfileRequest("DJ", "new"));
+            client.succeed(RequestType.LOGOUT, null);
+            client.fail(RequestType.GET_PROFILE, null, "Please log in first");
+        }
+        try (TestClient client = new TestClient()) {
+            UserInfo loggedIn = client.succeed(RequestType.LOGIN, new LoginRequest("sock_dj", PASSWORD));
+            assertEquals("new", loggedIn.getDetails());
+            assertEquals(SupplierStatus.PENDING, loggedIn.getSupplierStatus());
+        }
+    }
+
+    @Test
+    public void sameUsernameFromTwoClientsIsSavedOnce() throws Exception {
+        try (TestClient first = new TestClient(); TestClient second = new TestClient()) {
+            Request request = new Request(new RegisterClientRequest("sock_same", PASSWORD, "Dana"), RequestType.REGISTER);
+            first.send(request);
+            second.send(request);
+            boolean firstSaved = first.<Request>receive().isSuccess();
+            boolean secondSaved = second.<Request>receive().isSuccess();
+            assertTrue(firstSaved ^ secondSaved);
+        }
+        assertEquals(1, MySqlTestSupport.count(jdbc, "SELECT COUNT(*) FROM users WHERE username = 'sock_same'"));
+    }
+
+    @Test
+    public void sessionsBelongToTheirConnection() throws Exception {
+        try (TestClient first = new TestClient(); TestClient second = new TestClient()) {
+            first.succeed(RequestType.REGISTER, new RegisterClientRequest("sock_first", PASSWORD, "Dana"));
+            second.fail(RequestType.GET_PROFILE, null, "Please log in first");
+            second.fail(RequestType.UPDATE_PROFILE, new UpdateProfileRequest("X", "Y"), "Please log in first");
+            first.fail(RequestType.REGISTER, new RegisterClientRequest("sock_other", PASSWORD, "Dana"),
+                    "Please log out first");
+            first.fail(RequestType.LOGIN, new LoginRequest("sock_first", PASSWORD), "Please log out first");
+        }
+    }
+
+    @Test
+    public void invalidRequestsAreAnsweredAndKeepTheConnection() throws Exception {
+        try (TestClient client = new TestClient()) {
+            client.fail(RequestType.REGISTER, null, "Invalid request data");
+            // an entity can't be used to create a privileged account
+            SystemAdmin admin = new SystemAdmin("sock_admin", PASSWORD, "Admin");
+            client.fail(RequestType.REGISTER, admin, "Invalid request data");
+            client.fail(RequestType.CREATE, admin, "Unsupported request");
+            client.fail(RequestType.LOGIN, "text", "Invalid request data");
+            client.fail(null, null, "Unsupported request");
+            assertEquals(0, MySqlTestSupport.count(jdbc, "SELECT COUNT(*) FROM users WHERE username = 'sock_admin'"));
+
+            client.send("#warning");
+            assertEquals("Warning from server!", client.<Warning>receive().getMessage());
+        }
+    }
+
+    // minimal client, opens the streams in the same order as AbstractClient
+    private static class TestClient implements Closeable {
+        private final Socket socket;
+        private final ObjectOutputStream output;
+        private final ObjectInputStream input;
+
+        TestClient() throws IOException {
+            socket = new Socket(InetAddress.getLoopbackAddress(), port);
+            socket.setSoTimeout(15000); // a missing response fails the test instead of blocking it
+            output = new ObjectOutputStream(socket.getOutputStream());
+            input = new ObjectInputStream(socket.getInputStream());
+        }
+
+        void send(Object message) throws IOException {
+            output.writeObject(message);
+            output.flush();
+        }
+
+        @SuppressWarnings("unchecked")
+        <T> T receive() throws IOException, ClassNotFoundException {
+            return (T) input.readObject();
+        }
+
+        @SuppressWarnings("unchecked")
+        <T> T succeed(RequestType operation, Object data) throws IOException, ClassNotFoundException {
+            Request response = exchange(operation, data);
+            assertTrue(response.getErrorMessage(), response.isSuccess());
+            return (T) response.getData();
+        }
+
+        void fail(RequestType operation, Object data, String error) throws IOException, ClassNotFoundException {
+            Request response = exchange(operation, data);
+            assertFalse(response.isSuccess());
+            assertEquals(error, response.getErrorMessage());
+            assertNull(response.getData());
+        }
+
+        private Request exchange(RequestType operation, Object data) throws IOException, ClassNotFoundException {
+            send(new Request(data, operation));
+            Request response = receive();
+            assertEquals(operation, response.getOperation());
+            return response;
+        }
+
+        @Override
+        public void close() throws IOException {
+            socket.close();
+        }
+    }
+}

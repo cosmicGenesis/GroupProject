@@ -17,6 +17,7 @@ import org.hibernate.Transaction;
 import org.hibernate.cfg.Configuration;
 import java.io.Serializable;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 public class DBControl {
@@ -52,6 +53,18 @@ public class DBControl {
 
     public <T> List<T> request(Class<T> entityClass, List<SqlFilter> filters) {
         return null;
+    }
+
+    // returns null if there is no such user, throws a RuntimeException if the DB fails
+    public User findUserByUsername(String username) {
+        return read(session -> session.createQuery("from User where username = :username", User.class)
+                .setParameter("username", username)
+                .uniqueResult());
+    }
+
+    // returns null if there is no such entry, throws a RuntimeException if the DB fails
+    public <T> T findById(Class<T> entityClass, int id) {
+        return read(session -> session.get(entityClass, id));
     }
 
     public boolean update(Object entry){
@@ -116,6 +129,27 @@ public class DBControl {
             System.err.println("DB " + opName + " failed for " + entry.getClass().getSimpleName());
             e.printStackTrace();
             return false;
+        }
+    }
+
+    // reads also need a transaction, otherwise a pooled connection may keep returning old data
+    private <T> T read(Function<Session, T> query) {
+        try (Session session = sf.openSession()) {
+            Transaction tx = session.beginTransaction();
+            try {
+                T result = query.apply(session);
+                tx.commit();
+                return result;
+            } catch (RuntimeException e) {
+                if (tx.getStatus().canRollback()) {
+                    try {
+                        tx.rollback();
+                    } catch (RuntimeException rollbackError) {
+                        e.addSuppressed(rollbackError);
+                    }
+                }
+                throw e;
+            }
         }
     }
 
