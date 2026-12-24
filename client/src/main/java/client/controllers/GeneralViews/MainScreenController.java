@@ -1,17 +1,19 @@
 package client.controllers.GeneralViews;
 
-import client.main.App;
+import client.controllers.RequestScreenController;
 import client.main.CurrentUser;
+import entities.utils.communication.Request.RequestType;
 import entities.utils.communication.payloads.responses.UserInfo;
 import javafx.fxml.FXML;
 import javafx.event.ActionEvent;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.Pane;
 
-import java.io.IOException;
-
-public class MainScreenController {
+public class MainScreenController extends RequestScreenController {
+    @FXML
+    private Pane buttons;
     @FXML
     private Label userLabel;
     @FXML
@@ -20,15 +22,24 @@ public class MainScreenController {
     private Button signupButton;
     @FXML
     private Button profileButton;
+    @FXML
+    private Button logoutButton;
 
+    @Override
     @FXML
     public void initialize() {
+        super.initialize();
+        showUser();
+    }
+
+    private void showUser() {
         UserInfo user = CurrentUser.get();
         userLabel.setText(user == null ? "" : "Logged in as " + user.getUsername());
         setShown(userLabel, user != null);
         setShown(loginButton, user == null);
         setShown(signupButton, user == null);
         setShown(profileButton, user != null && user.getRole() == UserInfo.UserRole.SUPPLIER);
+        setShown(logoutButton, user != null);
     }
 
     @FXML
@@ -38,17 +49,34 @@ public class MainScreenController {
 
     @FXML
     void gotoLogin(ActionEvent event) {
-
+        goTo("/GeneralViews/login");
     }
 
     @FXML
-    void gotoSignup(ActionEvent event) throws IOException {
-        App.setRoot("/GeneralViews/signup");
+    void gotoSignup(ActionEvent event) {
+        goTo("/GeneralViews/signup");
     }
 
     @FXML
-    void gotoProfile(ActionEvent event) throws IOException {
-        App.setRoot("/SupplierViews/supplierProfile");
+    void gotoProfile(ActionEvent event) {
+        goTo("/SupplierViews/supplierProfile");
+    }
+
+    @FXML
+    void logout(ActionEvent event) {
+        send(RequestType.LOGOUT, null);
+    }
+
+    @Override
+    protected void setBusy(boolean busy) {
+        buttons.setDisable(busy);
+    }
+
+    // logout is the only request sent from this screen
+    @Override
+    protected void onSuccess(RequestType operation, Object data) {
+        CurrentUser.set(null);
+        showUser();
     }
 
     //helper funcs
