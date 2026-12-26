@@ -32,8 +32,8 @@ public class Supplier extends User{
     private Double balance;
 
     @Enumerated(EnumType.STRING)
-    @Column(name="status")
-    private SupplierStatus status;
+    @Column(name="supplier_status")
+    private SupplierStatus supplierStatus;
 
     @OneToMany(mappedBy = "supplier",cascade = CascadeType.ALL,orphanRemoval = true)
     private Set<ServiceType> services = new HashSet<>();
@@ -81,7 +81,7 @@ public class Supplier extends User{
         this.details = details;
         this.rating = rating;
         this.balance = balance;
-        this.status = SupplierStatus.PENDING;
+        this.supplierStatus = SupplierStatus.PENDING;
         setAvailability(availability);
         setServices(services);
         setDiscounts(discounts);
@@ -113,12 +113,12 @@ public class Supplier extends User{
         this.balance = balance;
     }
 
-    public SupplierStatus getStatus() {
-        return status;
+    public SupplierStatus getSupplierStatus() {
+        return supplierStatus;
     }
 
-    public void setStatus(SupplierStatus status) {
-        this.status = status;
+    public void setSupplierStatus(SupplierStatus supplierStatus) {
+        this.supplierStatus = supplierStatus;
     }
 
     public Set<ServiceType> getServices() {

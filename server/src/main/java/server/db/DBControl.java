@@ -1,15 +1,28 @@
 package server.db;
 
 import entities.data.events.Order;
+import entities.data.feedback.complaints.Complaint;
+import entities.data.feedback.complaints.ComplaintHandlingProposal;
+import entities.data.feedback.complaints.resolutions.ComplaintResolution;
+import entities.data.feedback.complaints.resolutions.DiscountResolution;
+import entities.data.feedback.complaints.resolutions.WarnSupplierResolution;
+import entities.data.feedback.reviews.Review;
+import entities.data.feedback.reviews.ReviewImage;
+import entities.data.supplier.services.*;
+import entities.data.supplier.services.venue.Site;
+import entities.data.supplier.services.venue.SiteDiagram;
+import entities.data.supplier.services.venue.VenueService;
 import entities.data.supplier.subentities.Discount;
 import entities.data.users.*;
 import entities.data.events.*;
 import entities.utils.communication.SqlFilter;
-import entities.utils.communication.payloads.Payload;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 
+import org.hibernate.Transaction;
+import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.hibernate.cfg.Configuration;
+import org.hibernate.service.ServiceRegistry;
 
 import javax.persistence.criteria.*;
 import java.util.*;
@@ -17,20 +30,40 @@ import java.util.*;
 public class DBControl {
 
     private static DBControl instance;
-    private SessionFactory sf;
+    private static boolean isDebugMode;
+    private static String username = "root";
+    private static String password;
+    private final SessionFactory sf;
 
     //ctor
     private DBControl() {
         Configuration config = new Configuration();
 
+        // addEntities
+        this.setupEntities(config);
+
+        // add config settings
+        config.setProperty("hibernate.connection.username",
+                username == null || username.isBlank()
+                        ? "root"
+                        : username);
+        config.setProperty("hibernate.connection.password", password == null ? "" : password);
+        String debugModeString = Boolean.toString(isDebugMode);
+        config.setProperty("hibernate.show_sql",debugModeString);
+        config.setProperty("hibernate.format_sql",debugModeString);
+
+        //Service registry
+        ServiceRegistry serviceRegistry = new StandardServiceRegistryBuilder()
+                .applySettings(config.getProperties())
+                .build();
+
+        sf = config.buildSessionFactory(serviceRegistry);
     }
 
     //CRUD FUNCS
     public boolean create(Object entry){
         return false;
     }
-
-
 
     // ================ Request funcs ================
     //shallow sel
@@ -96,7 +129,7 @@ public class DBControl {
     }
 
     // singleton instance returner
-    public DBControl getInstance() {
+    public static synchronized DBControl getInstance() {
         if(instance==null){
             instance=new DBControl();
         }
@@ -116,6 +149,27 @@ public class DBControl {
         cnfg.addAnnotatedClass(Order.class);
         //Supplier Specific classes
         cnfg.addAnnotatedClass(Discount.class);
+        // service types
+        cnfg.addAnnotatedClass(ServiceType.class);
+        cnfg.addAnnotatedClass(BarService.class);
+        cnfg.addAnnotatedClass(CateringService.class);
+        cnfg.addAnnotatedClass(DecorationService.class);
+        cnfg.addAnnotatedClass(DjService.class);
+        cnfg.addAnnotatedClass(PhotographyService.class);
+        cnfg.addAnnotatedClass(VideographyService.class);
+        //Venue service and subsidiary classes
+        cnfg.addAnnotatedClass(VenueService.class);
+        cnfg.addAnnotatedClass(Site.class);
+        cnfg.addAnnotatedClass(SiteDiagram.class);
+        //Feedback classes
+        cnfg.addAnnotatedClass(Review.class);
+        cnfg.addAnnotatedClass(ReviewImage.class);
+        //Complaint
+        cnfg.addAnnotatedClass(Complaint.class);
+        cnfg.addAnnotatedClass(ComplaintHandlingProposal.class);
+        cnfg.addAnnotatedClass(ComplaintResolution.class);
+        cnfg.addAnnotatedClass(DiscountResolution.class);
+        cnfg.addAnnotatedClass(WarnSupplierResolution.class);
     }
 
     // Function for building predicates for selection based on filter
@@ -240,5 +294,25 @@ public class DBControl {
                 current = existing;
             }
         }
+    }
+
+    //setters for initial setup
+
+    public static void setIsDebugMode(boolean isDebugMode) {
+        DBControl.isDebugMode = isDebugMode;
+    }
+
+    public static void setUsername(String username) {
+        DBControl.username = username;
+    }
+
+    public static void setPassword(String password) {
+        DBControl.password = password;
+    }
+
+    public static void setParams(String dbUsername,String dbPassword,boolean debugMode) {
+        setUsername(dbUsername);
+        setPassword(dbPassword);
+        setIsDebugMode(debugMode);
     }
 }
