@@ -1,7 +1,6 @@
 package client.utils;
 
 import client.main.App;
-import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -12,7 +11,6 @@ import java.io.IOException;
 import java.util.Deque;
 import java.util.LinkedList;
 import java.util.Objects;
-import java.util.Stack;
 
 public class ScreenManager {
 

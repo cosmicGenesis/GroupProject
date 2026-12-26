@@ -1,5 +1,8 @@
 package server;
 
+import entities.utils.communication.Request;
+import entities.utils.communication.payloads.requests.DataRequest;
+import server.control.general.RequestNavigation;
 import server.ocsf.AbstractServer;
 import server.ocsf.ConnectionToClient;
 
@@ -17,16 +20,13 @@ public class SimpleServer extends AbstractServer {
 	@Override
 	protected void handleMessageFromClient(Object msg, ConnectionToClient client) {
 		String msgString = msg.toString();
-		if (msgString.startsWith("#warning")) {
-			Warning warning = new Warning("Warning from server!");
-			try {
-				client.sendToClient(warning);
-				System.out.format("Sent warning to client %s\n", client.getInetAddress().getHostAddress());
-			} catch (IOException e) {
-				e.printStackTrace();
-			}
-		}
-
+		if (msg instanceof Request) {
+			Request req = (Request) msg;
+            try {
+                client.sendToClient(RequestNavigation.routeCommand(req));
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
 	}
-
 }

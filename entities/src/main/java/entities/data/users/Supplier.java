@@ -68,20 +68,21 @@ public class Supplier extends User{
     )
     private Set<Review> reviews = new HashSet<>();
 
+    @Column(name="reviewsCount")
+    private int reviewCount;
+
     //ctors
     public Supplier() {
     }
 
     //full ctor
     public Supplier(String username, String password, String fullName,
-                    String details, Double rating, Double balance, Set<ServiceType> services,
-                    Set<AvailabilityWindow> availability, Set<Discount> discounts,
-                    Map<ServiceType, Double> priceTable) {
-        super(username, password, fullName);
+                    String phone, String city, String email, String details,
+                    Double balance, Set<ServiceType> services, Set<AvailabilityWindow> availability,
+                    Set<Discount> discounts, Map<ServiceType, Double> priceTable) {
+        super(username, password, fullName, phone, city, email);
         this.details = details;
-        this.rating = rating;
         this.balance = balance;
-        this.supplierStatus = SupplierStatus.PENDING;
         setAvailability(availability);
         setServices(services);
         setDiscounts(discounts);
@@ -119,6 +120,14 @@ public class Supplier extends User{
 
     public void setSupplierStatus(SupplierStatus supplierStatus) {
         this.supplierStatus = supplierStatus;
+    }
+
+    public int getReviewCount() {
+        return reviewCount;
+    }
+
+    public void setReviewCount(int reviewCount) {
+        this.reviewCount = reviewCount;
     }
 
     public Set<ServiceType> getServices() {

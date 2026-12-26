@@ -13,7 +13,7 @@ public class CustomerServiceRep extends User{
         super();
     }
 
-    public CustomerServiceRep(String username, String password, String fullName) {
-        super(username, password, fullName);
+    public CustomerServiceRep(String username, String password, String fullName, String phone, String city, String email) {
+        super(username, password, fullName, phone, city, email);
     }
 }

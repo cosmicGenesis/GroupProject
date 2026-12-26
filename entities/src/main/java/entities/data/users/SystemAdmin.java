@@ -13,7 +13,7 @@ public class SystemAdmin extends User{
         super();
     }
 
-    public SystemAdmin(String username, String password, String fullName) {
-        super(username, password, fullName);
+    public SystemAdmin(String username, String password, String fullName, String phone, String city, String email) {
+        super(username, password, fullName, phone, city, email);
     }
 }

@@ -28,8 +28,8 @@ public class Client extends User {
         super();
     }
 
-    public Client(String username, String password, String fullName, double balance) {
-        super(username, password, fullName);
+    public Client(String username, String password, String fullName, String phone, String city, String email, double balance) {
+        super(username, password, fullName, phone, city, email);
         this.balance = balance;
     }
 

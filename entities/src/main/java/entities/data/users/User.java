@@ -27,6 +27,15 @@ public class User implements Serializable {
     @Column(nullable = false,name = "full_name")
     private String fullName;
 
+    @Column(nullable = false,name="phone")
+    private String phone;
+
+    @Column(nullable = false,name="city")
+    private String city;
+
+    @Column(nullable = false,name="email")
+    private String email;
+
     @Enumerated(value = EnumType.STRING)
     @Column(nullable = false,name = "status")
     private UserStatus status;
@@ -35,10 +44,13 @@ public class User implements Serializable {
     public User() {
     }
 
-    public User(String username, String password, String fullName) {
+    public User(String username, String password, String fullName, String phone, String city, String email) {
         this.username = username;
         this.password = password;
         this.fullName = fullName;
+        this.phone = phone;
+        this.city = city;
+        this.email = email;
         this.status = UserStatus.OK;
     }
 
@@ -73,6 +85,30 @@ public class User implements Serializable {
 
     public void setStatus(UserStatus status) {
         this.status = status;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = city;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public int getId() {

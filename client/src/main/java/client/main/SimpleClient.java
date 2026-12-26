@@ -1,10 +1,13 @@
 package client.main;
 
 import client.events.WarningEvent;
+import entities.utils.communication.Request;
 import org.greenrobot.eventbus.EventBus;
 
 import client.ocsf.AbstractClient;
 import entities.utils.notifs.Warning;
+
+import java.io.IOException;
 
 public class SimpleClient extends AbstractClient {
 	
@@ -20,6 +23,10 @@ public class SimpleClient extends AbstractClient {
 			EventBus.getDefault().post(new WarningEvent((Warning) msg));
 		}
 
+	}
+
+	public void sendRequest(Request request) throws IOException {
+		sendToServer(request);
 	}
 
 	//singleton, no client should create two connections
