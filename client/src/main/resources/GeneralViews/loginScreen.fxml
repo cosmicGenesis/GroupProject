@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox alignment="CENTER" prefHeight="94.0" prefWidth="195.0" spacing="10.0" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.controllers.GeneralViews.LoginController">
+    <padding>
+      <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+    </padding>
+    <children>
+        <TextField fx:id="unameField" prefHeight="26.0" prefWidth="85.0" promptText="Username" />
+        <TextField fx:id="passwordField" promptText="Password" />
+      <HBox alignment="CENTER" prefHeight="0.0" prefWidth="200.0" spacing="5.0">
+         <children>
+              <Button fx:id="loginBtn" mnemonicParsing="false" onAction="#login" text="Login" />
+            <Button mnemonicParsing="false" onAction="#goBack" text="go back" />
+         </children>
+      </HBox>
+        <Label fx:id="errorTextField" textFill="RED" />
+    </children>
+</VBox>
