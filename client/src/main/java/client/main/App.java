@@ -1,6 +1,7 @@
 package client.main;
 
 import client.events.WarningEvent;
+import client.utils.ScreenManager;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -25,11 +26,14 @@ public class App extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
+
     	EventBus.getDefault().register(this);
     	client = SimpleClient.getClient();
     	client.openConnection();
-        scene = new Scene(loadFXML("/GeneralViews/mainScreen"), 640, 480);
-        stage.setScene(scene);
+
+        ScreenManager.setStage(stage);
+        ScreenManager.goToScreen("/GeneralViews/mainScreen", "Main Screen");
+
         stage.show();
     }
 
@@ -41,8 +45,6 @@ public class App extends Application {
         FXMLLoader fxmlLoader = new FXMLLoader(App.class.getResource(fxml + ".fxml"));
         return fxmlLoader.load();
     }
-    
-    
 
     @Override
 	public void stop() throws Exception {
