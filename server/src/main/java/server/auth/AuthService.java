@@ -88,7 +88,7 @@ public class AuthService {
         throw new RequestFailedException("Unsupported account type");
     }
 
-    private User findUser(int userId) throws RequestFailedException {
+    public User findUser(int userId) throws RequestFailedException {
         User user = db.findById(User.class, userId);
         if (user == null) {
             throw new RequestFailedException("The account no longer exists");

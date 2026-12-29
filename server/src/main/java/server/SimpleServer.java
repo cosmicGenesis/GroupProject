@@ -1,6 +1,7 @@
 package server;
 
 import server.auth.AuthService;
+import server.complaints.ComplaintService;
 import server.db.DBControl;
 import server.handlers.RequestHandler;
 import server.ocsf.AbstractServer;
@@ -18,7 +19,8 @@ public class SimpleServer extends AbstractServer {
 	// fails if the DB is unavailable, before the server starts listening
 	public SimpleServer(int port) {
 		super(port);
-		requestHandler = new RequestHandler(new AuthService(DBControl.getInstance()));
+		requestHandler = new RequestHandler(new AuthService(DBControl.getInstance()),
+				new ComplaintService(DBControl.getInstance()));
 		
 	}
 

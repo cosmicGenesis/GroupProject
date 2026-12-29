@@ -1,10 +1,13 @@
 package server.handlers;
 
+import entities.data.users.CustomerServiceRep;
+import entities.data.users.User;
 import entities.utils.communication.Request;
 import entities.utils.communication.payloads.requests.*;
 import entities.utils.communication.payloads.responses.UserInfo;
 import server.auth.AuthService;
 import server.auth.RequestFailedException;
+import server.complaints.ComplaintService;
 import server.ocsf.ConnectionToClient;
 
 /**
@@ -15,10 +18,12 @@ public class RequestHandler {
     private static final String USER_ID = "userId";
 
     private final AuthService authService;
+    private final ComplaintService complaintService;
 
     //ctor
-    public RequestHandler(AuthService authService) {
+    public RequestHandler(AuthService authService, ComplaintService complaintService) {
         this.authService = authService;
+        this.complaintService = complaintService;
     }
 
     //funcs
@@ -60,6 +65,14 @@ public class RequestHandler {
                 return authService.getProfile(requireUserId(client));
             case UPDATE_PROFILE:
                 return authService.updateProfile(requireUserId(client), getData(request, UpdateProfileRequest.class));
+            case GET_COMPLAINTS:
+                requireRole(client, CustomerServiceRep.class);
+                return complaintService.getComplaints();
+            case PROPOSE_RESOLUTION: {
+                User rep = requireRole(client, CustomerServiceRep.class);
+                complaintService.proposeResolution(rep, getData(request, ProposeResolutionRequest.class));
+                return null;
+            }
             default:
                 throw new RequestFailedException("Unsupported request");
         }
@@ -82,6 +95,15 @@ public class RequestHandler {
             throw new RequestFailedException("Please log in first");
         }
         return (Integer) userId;
+    }
+
+    // returns the logged-in user, fails if it has another role
+    private User requireRole(ConnectionToClient client, Class<? extends User> role) throws RequestFailedException {
+        User user = authService.findUser(requireUserId(client));
+        if (!role.isInstance(user)) {
+            throw new RequestFailedException("You are not allowed to do this");
+        }
+        return user;
     }
 
     private <T> T getData(Request request, Class<T> type) throws RequestFailedException {

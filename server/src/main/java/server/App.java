@@ -1,6 +1,7 @@
 package server;
 
 import server.db.DBControl;
+import server.db.DemoData;
 
 import java.io.IOException;
 import java.util.Scanner;
@@ -29,6 +30,7 @@ public class App
         boolean debugMode = Boolean.parseBoolean(ask(scanner, "Debug mode? (true/false) : ").trim());
         DBControl.setParams(uname,pass,debugMode);
         DBControl.getInstance(); // create first instance silently
+        DemoData.addIfMissing(DBControl.getInstance());
 
         //Launch server
         server = new SimpleServer(3000);

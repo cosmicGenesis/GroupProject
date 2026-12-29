@@ -317,7 +317,7 @@ public class DBControlTest {
 
     //helper funcs
     private static Client newClient() {
-        return new Client("client" + counter.incrementAndGet(), "pass", "Test Client", 100);
+        return new Client("db_client" + counter.incrementAndGet(), "pass", "Test Client", 100);
     }
 
     private static Client savedClient() {
@@ -347,7 +347,7 @@ public class DBControlTest {
 
     // a supplier with one service, its price, a discount on it and an availability window
     private static Supplier newSupplier() {
-        Supplier supplier = new Supplier("supplier" + counter.incrementAndGet(), "pass", "Test Supplier",
+        Supplier supplier = new Supplier("db_supplier" + counter.incrementAndGet(), "pass", "Test Supplier",
                 "details", null, 0.0, null, null, null, null);
         DjService service = new DjService("DJ", new HashSet<>(Arrays.asList("song")),
                 new HashSet<>(Arrays.asList("rock")), supplier);

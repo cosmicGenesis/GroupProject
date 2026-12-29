@@ -156,6 +156,20 @@ public class DBControl {
         });
     }
 
+    // saves the proposal and updates its complaint together, returns false if the complaint isn't pending
+    public boolean saveProposal(ComplaintHandlingProposal proposal) {
+        return executeInTransaction("saveProposal", proposal, session -> {
+            Complaint complaint = session.get(Complaint.class, proposal.getComplaint().getId());
+            if (complaint == null || complaint.getStatus() != Complaint.ComplaintStatus.PENDING) {
+                return false;
+            }
+            complaint.setStatus(Complaint.ComplaintStatus.IN_PROCESSING);
+            proposal.setComplaint(complaint);
+            session.persist(proposal);
+            return true;
+        });
+    }
+
     public static synchronized DBControl getInstance() {
         if(instance==null){
             instance=new DBControl();

@@ -1,6 +1,7 @@
 package server;
 
 import entities.data.users.Supplier.SupplierStatus;
+import entities.data.users.CustomerServiceRep;
 import entities.data.users.SystemAdmin;
 import entities.utils.communication.Request;
 import entities.utils.communication.Request.RequestType;
@@ -10,6 +11,8 @@ import entities.utils.notifs.Warning;
 import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
+import server.auth.PasswordHasher;
+import server.db.DBControl;
 import server.db.MySqlTestSupport;
 
 import java.io.*;
@@ -17,6 +20,7 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.sql.Connection;
+import java.util.List;
 
 import static org.junit.Assert.*;
 
@@ -108,6 +112,32 @@ public class RegistrationSocketTest {
 
             client.send("#warning");
             assertEquals("Warning from server!", client.<Warning>receive().getMessage());
+        }
+    }
+
+    @Test
+    public void onlyServiceRepsCanHandleComplaints() throws Exception {
+        ProposeResolutionRequest proposal = new ProposeResolutionRequest(1, false, null, true, 10);
+        String notAllowed = "You are not allowed to do this";
+        try (TestClient client = new TestClient()) {
+            client.fail(RequestType.GET_COMPLAINTS, null, "Please log in first");
+            client.fail(RequestType.PROPOSE_RESOLUTION, proposal, "Please log in first");
+
+            client.succeed(RequestType.REGISTER, new RegisterClientRequest("sock_client", PASSWORD, "Dana"));
+            client.fail(RequestType.GET_COMPLAINTS, null, notAllowed);
+            client.fail(RequestType.PROPOSE_RESOLUTION, proposal, notAllowed);
+            client.succeed(RequestType.LOGOUT, null);
+
+            client.succeed(RequestType.REGISTER, new RegisterSupplierRequest("sock_supplier", PASSWORD, "DJ", "details"));
+            client.fail(RequestType.GET_COMPLAINTS, null, notAllowed);
+            client.fail(RequestType.PROPOSE_RESOLUTION, proposal, notAllowed);
+            client.succeed(RequestType.LOGOUT, null);
+
+            assertTrue(DBControl.getInstance().create(
+                    new CustomerServiceRep("sock_rep", PasswordHasher.hash(PASSWORD), "Rep")));
+            client.succeed(RequestType.LOGIN, new LoginRequest("sock_rep", PASSWORD));
+            assertNotNull(client.<List<?>>succeed(RequestType.GET_COMPLAINTS, null));
+            client.fail(RequestType.PROPOSE_RESOLUTION, null, "Invalid request data");
         }
     }
 

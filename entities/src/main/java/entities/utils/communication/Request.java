@@ -18,7 +18,9 @@ public class Request implements Serializable {
         REGISTER,
         LOGOUT,
         GET_PROFILE,
-        UPDATE_PROFILE
+        UPDATE_PROFILE,
+        GET_COMPLAINTS,
+        PROPOSE_RESOLUTION
     }
 
     //Fields

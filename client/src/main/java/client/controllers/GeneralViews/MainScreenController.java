@@ -23,6 +23,8 @@ public class MainScreenController extends RequestScreenController {
     @FXML
     private Button profileButton;
     @FXML
+    private Button complaintsButton;
+    @FXML
     private Button logoutButton;
 
     @Override
@@ -39,6 +41,7 @@ public class MainScreenController extends RequestScreenController {
         setShown(loginButton, user == null);
         setShown(signupButton, user == null);
         setShown(profileButton, user != null && user.getRole() == UserInfo.UserRole.SUPPLIER);
+        setShown(complaintsButton, user != null && user.getRole() == UserInfo.UserRole.CUSTOMER_SERVICE_REP);
         setShown(logoutButton, user != null);
     }
 
@@ -60,6 +63,11 @@ public class MainScreenController extends RequestScreenController {
     @FXML
     void gotoProfile(ActionEvent event) {
         goTo("/SupplierViews/supplierProfile", "My Profile");
+    }
+
+    @FXML
+    void gotoComplaints(ActionEvent event) {
+        goTo("/ServiceRepViews/complaints", "Complaints");
     }
 
     @FXML
