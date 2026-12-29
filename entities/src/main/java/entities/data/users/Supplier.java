@@ -68,7 +68,7 @@ public class Supplier extends User{
     )
     private Set<Review> reviews = new HashSet<>();
 
-    @Column(name="reviewsCount")
+    @Column(name="reviews_count")
     private int reviewCount;
 
     //ctors

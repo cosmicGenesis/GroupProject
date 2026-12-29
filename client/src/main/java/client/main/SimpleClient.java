@@ -1,7 +1,9 @@
 package client.main;
 
 import client.events.WarningEvent;
+import client.utils.ResponseRouter;
 import entities.utils.communication.Request;
+import entities.utils.communication.Response;
 import org.greenrobot.eventbus.EventBus;
 
 import client.ocsf.AbstractClient;
@@ -21,8 +23,9 @@ public class SimpleClient extends AbstractClient {
 	protected void handleMessageFromServer(Object msg) {
 		if (msg.getClass().equals(Warning.class)) {
 			EventBus.getDefault().post(new WarningEvent((Warning) msg));
+		} else if(msg instanceof Response) {
+			ResponseRouter.routeResponse((Response) msg);
 		}
-
 	}
 
 	public void sendRequest(Request request) throws IOException {

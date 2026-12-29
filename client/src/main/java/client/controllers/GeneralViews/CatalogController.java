@@ -1,6 +1,7 @@
 package client.controllers.GeneralViews;
 
 import client.events.SuppliersLoadedEvent;
+import client.events.WarningEvent;
 import client.main.SimpleClient;
 import client.utils.ScreenManager;
 import entities.data.supplier.services.ServiceType;
@@ -16,6 +17,7 @@ import javafx.collections.ObservableList;
 import javafx.collections.transformation.SortedList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
@@ -54,6 +56,8 @@ public class CatalogController {
     private final SortedList<Supplier> sortedData = new SortedList<>(displayData);
     private final ObservableList<Supplier> pageData = FXCollections.observableArrayList();
 
+    private boolean loading = false;
+
     @FXML
     void displaySupplier(ActionEvent event) {
         //future go-to goes here
@@ -80,8 +84,37 @@ public class CatalogController {
         updateFilteredData();
     }
 
-    // ==============  setup and filters ==============
+    // ============== loading funcs ==============
+
+    private Node buildLoadingPlaceholder() {
+        ProgressIndicator spinner = new ProgressIndicator();
+        spinner.setMaxSize(42, 42);
+
+        Label label = new Label("Loading suppliers...");
+        VBox box = new VBox(10, spinner, label);
+        box.setAlignment(Pos.CENTER);
+        return box;
+    }
+
+    private void setLoading(boolean loading) {
+        this.loading = loading;
+
+        searchField.setDisable(loading);
+        cityFilter.setDisable(loading);
+        serviceFilter.setDisable(loading);
+        ratingFilter.setDisable(loading);
+        pagination.setDisable(loading);
+
+        if (loading) {
+            supplierList.setPlaceholder(buildLoadingPlaceholder());
+        }
+    }
+
+    // ============== setup and filters ==============
     private void updateFilteredData() {
+        if (loading) {
+            return;
+        }
 
         //calc filters
         String rawNameQuery = searchField.getText();
@@ -108,7 +141,8 @@ public class CatalogController {
             }
 
             //rating
-            if(minRating != null && s.getRating() < minRating) {
+            if (minRating != null &&
+                    (s.getRating() == null || s.getReviewCount() <= 0 || s.getRating() < minRating)) {
                 continue;
             }
 
@@ -155,10 +189,23 @@ public class CatalogController {
     @Subscribe
     public void loadSuppliers(SuppliersLoadedEvent event) {
         //extract data from the event
-        List<Supplier> loaded = null;
+        List<Supplier> loaded = (event.getSuppliers() == null)
+            ? Collections.emptyList()
+            : event.getSuppliers();
         Platform.runLater(()-> {
+            setLoading(false);
             data.setAll(loaded);
             updateFilteredData();
+        });
+    }
+
+    @Subscribe
+    public void onWarningEvent(WarningEvent event) {
+        Platform.runLater(()-> {
+            if(loading){
+                setLoading(false);
+                supplierList.setPlaceholder(new Label("Failed to load suppliers."));
+            }
         });
     }
 
@@ -225,7 +272,7 @@ public class CatalogController {
 
             String text = services.stream()
                     .filter(Objects::nonNull)
-                    .map(ServiceType::getName)
+                    .map(serviceType -> formatServiceCategory(serviceType.getType()))
                     .filter(Objects::nonNull)
                     .distinct()
                     .sorted()
@@ -250,10 +297,7 @@ public class CatalogController {
         colRating.setCellValueFactory(cellData -> {
             Supplier s = cellData.getValue();
 
-            if(s == null) {
-                return new SimpleStringProperty("0.0/5 ★ (0)");
-            }
-            if (s.getReviewCount() <= 0) {
+            if (s == null || s.getReviewCount() <= 0 || s.getRating() == null) {
                 return new SimpleStringProperty("0.0/5 ★ (0)");
             } else {
                 return new SimpleStringProperty(String.format(
@@ -317,22 +361,28 @@ public class CatalogController {
     }
 
     // =========== request shell and initialisation
-    private void requestSuppliers() throws IOException {
-        //setLoading(true);
-        SimpleClient.getClient().sendRequest(new Request(
-                new DataRequest(
-                        Supplier.class,
-                        List.of(new SqlFilter(
-                                "supplier_status",
-                                SqlFilter.Sign.NE,
-                                Supplier.SupplierStatus.BLOCKED
-                        ),new SqlFilter(
-                                "supplier_status",
-                                SqlFilter.Sign.NOT_NULL
-                        ))
-                ),
-                Request.RequestType.REQUEST
-        ));
+    private void requestSuppliers() {
+        setLoading(true);
+        try {
+            SimpleClient.getClient().sendRequest(new Request(
+                    new DataRequest(
+                            Supplier.class,
+                            List.of(new SqlFilter(
+                                    "supplierStatus",
+                                    SqlFilter.Sign.NE,
+                                    Supplier.SupplierStatus.BLOCKED
+                            ),new SqlFilter(
+                                    "supplierStatus",
+                                    SqlFilter.Sign.NOT_NULL
+                            ))
+                    ),
+                    Request.RequestType.REQUEST
+            ));
+        } catch (IOException e) {
+            setLoading(false);
+            supplierList.setPlaceholder(new Label("Failed to connect to server."));
+            //TODO: change error display
+        }
     }
 
     @FXML
