@@ -272,8 +272,9 @@ public class CatalogController {
 
             String text = services.stream()
                     .filter(Objects::nonNull)
-                    .map(serviceType -> formatServiceCategory(serviceType.getType()))
+                    .map(ServiceType::getType)
                     .filter(Objects::nonNull)
+                    .map(this::formatServiceCategory)
                     .distinct()
                     .sorted()
                     .collect(Collectors.joining(", "));
@@ -386,7 +387,7 @@ public class CatalogController {
     }
 
     @FXML
-    void initialize() throws IOException {
+    void initialize() {
         //register listening
         EventBus.getDefault().register(this);
 
