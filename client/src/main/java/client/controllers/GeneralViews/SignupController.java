@@ -62,7 +62,7 @@ public class SignupController extends RequestScreenController {
 
     @FXML
     void goBack(ActionEvent event) {
-        goTo("/GeneralViews/mainScreen");
+        goToPrevious();
     }
 
     @Override
@@ -75,8 +75,10 @@ public class SignupController extends RequestScreenController {
     protected void onSuccess(RequestType operation, Object data) {
         UserInfo user = (UserInfo) data;
         CurrentUser.set(user);
-        goTo(user.getRole() == UserInfo.UserRole.SUPPLIER
-                ? "/SupplierViews/supplierProfile"
-                : "/GeneralViews/mainScreen");
+        if (user.getRole() == UserInfo.UserRole.SUPPLIER) {
+            resetTo("/SupplierViews/supplierProfile", "My Profile");
+        } else {
+            resetTo("/GeneralViews/mainScreen", "Main Screen");
+        }
     }
 }

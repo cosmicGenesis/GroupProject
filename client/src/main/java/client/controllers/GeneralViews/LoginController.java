@@ -33,7 +33,7 @@ public class LoginController extends RequestScreenController {
 
     @FXML
     void goBack(ActionEvent event) {
-        goTo("/GeneralViews/mainScreen");
+        goToPrevious();
     }
 
     @Override
@@ -44,6 +44,6 @@ public class LoginController extends RequestScreenController {
     @Override
     protected void onSuccess(RequestType operation, Object data) {
         CurrentUser.set((UserInfo) data);
-        goTo("/GeneralViews/mainScreen");
+        resetTo("/GeneralViews/mainScreen", "Main Screen");
     }
 }

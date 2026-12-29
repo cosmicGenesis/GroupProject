@@ -44,6 +44,11 @@ public class AuthService {
         if (user == null || !PasswordHasher.verify(request.getPassword(), user.getPassword())) {
             throw new RequestFailedException("Wrong username or password");
         }
+        // checked only after the password, doesn't reveal that the account exists.
+        // A supplier with SupplierStatus.BLOCKED may still log in
+        if (user.getStatus() == User.UserStatus.BLOCKED) {
+            throw new RequestFailedException("This account is blocked");
+        }
         return toUserInfo(user);
     }
 
@@ -95,7 +100,7 @@ public class AuthService {
         if (user instanceof Supplier) {
             Supplier supplier = (Supplier) user;
             return new UserInfo(supplier.getId(), supplier.getUsername(), supplier.getFullName(),
-                    supplier.getStatus(), supplier.getDetails());
+                    supplier.getSupplierStatus(), supplier.getDetails());
         }
         UserRole role;
         if (user instanceof Client) {

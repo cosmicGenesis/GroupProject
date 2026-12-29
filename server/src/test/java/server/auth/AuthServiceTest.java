@@ -66,7 +66,7 @@ public class AuthServiceTest {
         assertEquals(UserRole.SUPPLIER, info.getRole());
         assertEquals(SupplierStatus.PENDING, info.getSupplierStatus());
         assertEquals("details", info.getDetails());
-        assertEquals(1, count("SELECT COUNT(*) FROM suppliers WHERE user_id = ? AND status = 'PENDING'"
+        assertEquals(1, count("SELECT COUNT(*) FROM suppliers WHERE user_id = ? AND supplier_status = 'PENDING'"
                 + " AND details = 'details'", info.getId()));
     }
 
@@ -148,6 +148,29 @@ public class AuthServiceTest {
         assertEquals(UserRole.CUSTOMER_SERVICE_REP, auth.login(new LoginRequest(rep.getUsername(), PASSWORD)).getRole());
     }
 
+    @Test
+    public void loginRejectsBlockedUserOnlyAfterCorrectPassword() throws Exception {
+        String username = auth.register(new RegisterClientRequest(newUsername(), PASSWORD, "Dana")).getUsername();
+        User user = db.findUserByUsername(username);
+        user.setStatus(User.UserStatus.BLOCKED);
+        assertTrue(db.update(user));
+
+        assertFails("This account is blocked", () -> auth.login(new LoginRequest(username, PASSWORD)));
+        // same message as for an account that doesn't exist
+        assertFails("Wrong username or password", () -> auth.login(new LoginRequest(username, "password2")));
+    }
+
+    @Test
+    public void loginAcceptsSupplierWithBlockedSupplierStatus() throws Exception {
+        String username = registerSupplier().getUsername();
+        Supplier supplier = (Supplier) db.findUserByUsername(username);
+        supplier.setSupplierStatus(SupplierStatus.BLOCKED);
+        assertTrue(db.update(supplier));
+
+        assertEquals(User.UserStatus.OK, db.findUserByUsername(username).getStatus());
+        assertEquals(SupplierStatus.BLOCKED, auth.login(new LoginRequest(username, PASSWORD)).getSupplierStatus());
+    }
+
     //profile
     @Test
     public void updateProfileKeepsStatusAndServices() throws Exception {
@@ -156,14 +179,14 @@ public class AuthServiceTest {
         DjService service = new DjService("DJ", new HashSet<>(), new HashSet<>(), supplier);
         supplier.addService(service);
         supplier.getPriceTable().put(service, 1500.0);
-        supplier.setStatus(SupplierStatus.APPROVED);
+        supplier.setSupplierStatus(SupplierStatus.APPROVED);
         assertTrue(db.create(supplier));
         int id = supplier.getId();
 
         UserInfo info = auth.updateProfile(id, new UpdateProfileRequest(" New name ", "new details"));
         assertEquals("New name", info.getFullName());
         assertEquals("new details", auth.getProfile(id).getDetails());
-        assertEquals(1, count("SELECT COUNT(*) FROM suppliers WHERE user_id = ? AND status = 'APPROVED'"
+        assertEquals(1, count("SELECT COUNT(*) FROM suppliers WHERE user_id = ? AND supplier_status = 'APPROVED'"
                 + " AND rating = 4.5 AND balance = 70", id));
         assertEquals(1, count("SELECT COUNT(*) FROM services WHERE supplier_id = ?", id));
         assertEquals(1, count("SELECT COUNT(*) FROM supplier_price_table WHERE supplier_id = ?", id));

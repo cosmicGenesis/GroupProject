@@ -9,6 +9,11 @@ import java.io.Serializable;
 public class User implements Serializable {
     private static final long serialVersionUID = 1L;
 
+    public enum UserStatus {
+        OK,
+        BLOCKED
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
@@ -22,6 +27,10 @@ public class User implements Serializable {
     @Column(nullable = false,name = "full_name")
     private String fullName;
 
+    @Enumerated(value = EnumType.STRING)
+    @Column(nullable = false,name = "status")
+    private UserStatus status;
+
     //ctors
     public User() {
     }
@@ -30,6 +39,7 @@ public class User implements Serializable {
         this.username = username;
         this.password = password;
         this.fullName = fullName;
+        this.status = UserStatus.OK;
     }
 
     //getters/setters
@@ -55,6 +65,14 @@ public class User implements Serializable {
 
     public void setFullName(String fullName) {
         this.fullName = fullName;
+    }
+
+    public UserStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(UserStatus status) {
+        this.status = status;
     }
 
     public int getId() {

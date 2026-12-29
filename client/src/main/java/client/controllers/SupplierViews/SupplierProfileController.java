@@ -69,7 +69,8 @@ public class SupplierProfileController extends RequestScreenController {
 
     @FXML
     void goBack(ActionEvent event) {
-        goTo("/GeneralViews/mainScreen");
+        // the history is empty after a signup, so going back isn't always possible
+        resetTo("/GeneralViews/mainScreen", "Main Screen");
     }
 
     @Override

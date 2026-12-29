@@ -2,8 +2,8 @@ package client.controllers;
 
 import client.events.ConnectionClosedEvent;
 import client.events.ResponseEvent;
-import client.main.App;
 import client.main.SimpleClient;
+import client.utils.ScreenManager;
 import entities.utils.communication.Request;
 import entities.utils.communication.Request.RequestType;
 import javafx.application.Platform;
@@ -20,6 +20,10 @@ import java.io.IOException;
 public abstract class RequestScreenController {
     @FXML
     protected Label messageLabel;
+
+    private interface Navigation {
+        void run() throws IOException;
+    }
 
     private RequestType pending;
 
@@ -53,10 +57,23 @@ public abstract class RequestScreenController {
         messageLabel.setText(message);
     }
 
-    protected void goTo(String fxml) {
+    // ScreenManager also unregisters the current screen from the event bus
+    protected void goTo(String fxml, String title) {
+        navigate(() -> ScreenManager.goToScreen(fxml, title));
+    }
+
+    // also clears the history, so the new screen can't go back to this one
+    protected void resetTo(String fxml, String title) {
+        navigate(() -> ScreenManager.resetTo(fxml, title));
+    }
+
+    protected void goToPrevious() {
+        navigate(ScreenManager::goBack);
+    }
+
+    private void navigate(Navigation navigation) {
         try {
-            App.setRoot(fxml);
-            EventBus.getDefault().unregister(this);
+            navigation.run();
         } catch (IOException e) {
             e.printStackTrace();
             showMessage("The screen could not be opened");
