@@ -4,9 +4,12 @@ import entities.data.events.Event;
 import entities.data.events.Order;
 import entities.data.feedback.complaints.Complaint;
 import entities.data.feedback.complaints.Complaint.ComplaintStatus;
+import entities.data.feedback.complaints.ComplaintHandlingProposal.ProposalStatus;
 import entities.data.users.*;
+import entities.utils.communication.payloads.requests.DecideProposalRequest;
 import entities.utils.communication.payloads.requests.ProposeResolutionRequest;
 import entities.utils.communication.payloads.responses.ComplaintInfo;
+import entities.utils.communication.payloads.responses.ProposalInfo;
 import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -17,10 +20,13 @@ import server.db.DemoData;
 import server.db.MySqlTestSupport;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.ObjectOutputStream;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.*;
@@ -33,14 +39,16 @@ public class ComplaintServiceTest {
     private static DBControl db;
     private static ComplaintService service;
     private static CustomerServiceRep rep;
+    private static SystemAdmin admin;
 
     @BeforeClass
     public static void connect() throws Exception {
         jdbc = MySqlTestSupport.connect();
         db = DBControl.getInstance();
         service = new ComplaintService(db);
-        rep = new CustomerServiceRep("complaints_rep", "pass", "Rep");
-        assertTrue(db.create(rep));
+        rep = new CustomerServiceRep("complaints_rep", "secret_password", "Rep");
+        admin = new SystemAdmin("complaints_admin", "secret_password", "Admin");
+        assertTrue(db.create(rep) && db.create(admin));
     }
 
     @AfterClass
@@ -62,12 +70,7 @@ public class ComplaintServiceTest {
         assertEquals(1000, info.getPrice(), 0);
         assertEquals(DATE, info.getServiceDate());
 
-        // what is really sent to the client
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
-            out.writeObject(service.getComplaints());
-        }
-        assertFalse(bytes.toString("ISO-8859-1").contains("secret_password"));
+        assertNoPasswords(service.getComplaints());
     }
 
     //proposal
@@ -127,6 +130,81 @@ public class ComplaintServiceTest {
         assertEquals(0, countProposals(id));
     }
 
+    //decision
+    @Test
+    public void getProposalsReturnsDetailsWithoutPasswords() throws Exception {
+        int complaintId = savedComplaintId();
+        service.proposeResolution(rep, new ProposeResolutionRequest(complaintId, true, "Be on time", true, 10));
+
+        List<ProposalInfo> proposals = findProposals(complaintId);
+        assertEquals(1, proposals.size()); // two resolutions, but only one row
+        ProposalInfo info = proposals.get(0);
+        assertEquals(ProposalStatus.PENDING, info.getStatus());
+        assertEquals("Late", info.getComplaintDescription());
+        assertEquals("Dana Client", info.getClientName());
+        assertEquals("DJ Supplier", info.getSupplierName());
+        assertEquals(DATE, info.getServiceDate());
+        assertEquals(1000, info.getPrice(), 0);
+        assertEquals("Rep", info.getProposerName());
+        assertNull(info.getDecisionMakerName());
+        assertTrue(info.isHasWarning());
+        assertEquals("Be on time", info.getWarningText());
+        assertTrue(info.isHasDiscount());
+        assertEquals(0.1, info.getDiscountFactor(), 0.0001);
+
+        assertNoPasswords(service.getProposals());
+    }
+
+    @Test
+    public void approvingClosesTheComplaint() throws Exception {
+        int complaintId = savedComplaintId();
+        int proposalId = savedProposalId(complaintId);
+        service.decideProposal(admin, new DecideProposalRequest(proposalId, true));
+
+        ProposalInfo info = findProposals(complaintId).get(0);
+        assertEquals(ProposalStatus.APPROVED, info.getStatus());
+        assertEquals("Admin", info.getDecisionMakerName());
+        assertFalse(info.isHasWarning());
+        assertNull(info.getWarningText());
+        assertEquals(ComplaintStatus.PROCESSED, findInfo(complaintId).getStatus());
+    }
+
+    @Test
+    public void rejectingAllowsANewProposal() throws Exception {
+        int complaintId = savedComplaintId();
+        int rejectedId = savedProposalId(complaintId);
+        service.decideProposal(admin, new DecideProposalRequest(rejectedId, false));
+
+        ProposalInfo rejected = findProposals(complaintId).get(0);
+        assertEquals(ProposalStatus.REJECTED, rejected.getStatus());
+        assertEquals("Admin", rejected.getDecisionMakerName());
+        assertEquals(ComplaintStatus.PENDING, findInfo(complaintId).getStatus());
+
+        // the rejected proposal is kept next to the new one
+        service.proposeResolution(rep, new ProposeResolutionRequest(complaintId, true, "Be on time", false, 0));
+        assertEquals(ComplaintStatus.IN_PROCESSING, findInfo(complaintId).getStatus());
+        List<ProposalInfo> proposals = findProposals(complaintId);
+        assertEquals(2, proposals.size());
+        for (ProposalInfo info : proposals) {
+            assertEquals(info.getId() == rejectedId ? ProposalStatus.REJECTED : ProposalStatus.PENDING,
+                    info.getStatus());
+        }
+    }
+
+    @Test
+    public void invalidDecisionsAreRejected() throws Exception {
+        int complaintId = savedComplaintId();
+        int proposalId = savedProposalId(complaintId);
+        assertDecisionFails("Only a system admin can decide on a proposal", rep, proposalId, true);
+        assertEquals(ProposalStatus.PENDING, findProposals(complaintId).get(0).getStatus());
+
+        service.decideProposal(admin, new DecideProposalRequest(proposalId, true));
+        assertDecisionFails("This proposal has already been decided", admin, proposalId, false);
+        assertDecisionFails("This proposal has already been decided", admin, proposalId, true);
+        assertEquals(ProposalStatus.APPROVED, findProposals(complaintId).get(0).getStatus());
+        assertEquals(ComplaintStatus.PROCESSED, findInfo(complaintId).getStatus());
+    }
+
     //demo data
     @Test
     public void demoDataIsAddedOnce() throws Exception {
@@ -163,6 +241,35 @@ public class ComplaintServiceTest {
             }
         }
         throw new AssertionError("Complaint " + id + " isn't in the list");
+    }
+
+    private static int savedProposalId(int complaintId) throws RequestFailedException {
+        service.proposeResolution(rep, new ProposeResolutionRequest(complaintId, false, null, true, 10));
+        return findProposals(complaintId).get(0).getId();
+    }
+
+    private static List<ProposalInfo> findProposals(int complaintId) {
+        List<ProposalInfo> result = new ArrayList<>();
+        for (ProposalInfo info : service.getProposals()) {
+            if (info.getComplaintId() == complaintId) {
+                result.add(info);
+            }
+        }
+        return result;
+    }
+
+    // checks what is really sent to the client
+    private static void assertNoPasswords(Object data) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
+            out.writeObject(data);
+        }
+        assertFalse(bytes.toString("ISO-8859-1").contains("secret_password"));
+    }
+
+    private static void assertDecisionFails(String message, User user, int proposalId, boolean approved) {
+        assertEquals(message, assertThrows(RequestFailedException.class,
+                () -> service.decideProposal(user, new DecideProposalRequest(proposalId, approved))).getMessage());
     }
 
     private static void assertFails(String message, User user, ProposeResolutionRequest request) {

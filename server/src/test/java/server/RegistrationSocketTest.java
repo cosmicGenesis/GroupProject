@@ -141,6 +141,38 @@ public class RegistrationSocketTest {
         }
     }
 
+    @Test
+    public void onlyAdminsCanDecideProposals() throws Exception {
+        assertTrue(DBControl.getInstance().create(
+                new CustomerServiceRep("sock_rep2", PasswordHasher.hash(PASSWORD), "Rep")));
+        assertTrue(DBControl.getInstance().create(
+                new SystemAdmin("sock_admin2", PasswordHasher.hash(PASSWORD), "Admin")));
+        try (TestClient client = new TestClient()) {
+            assertCantDecide(client, "Please log in first");
+
+            client.succeed(RequestType.REGISTER, new RegisterClientRequest("sock_client2", PASSWORD, "Dana"));
+            assertCantDecide(client, "You are not allowed to do this");
+            client.succeed(RequestType.LOGOUT, null);
+
+            client.succeed(RequestType.REGISTER, new RegisterSupplierRequest("sock_supplier2", PASSWORD, "DJ", "details"));
+            assertCantDecide(client, "You are not allowed to do this");
+            client.succeed(RequestType.LOGOUT, null);
+
+            client.succeed(RequestType.LOGIN, new LoginRequest("sock_rep2", PASSWORD));
+            assertCantDecide(client, "You are not allowed to do this");
+            client.succeed(RequestType.LOGOUT, null);
+
+            client.succeed(RequestType.LOGIN, new LoginRequest("sock_admin2", PASSWORD));
+            assertNotNull(client.<List<?>>succeed(RequestType.GET_PROPOSALS, null));
+            client.fail(RequestType.DECIDE_PROPOSAL, null, "Invalid request data");
+        }
+    }
+
+    private static void assertCantDecide(TestClient client, String error) throws Exception {
+        client.fail(RequestType.GET_PROPOSALS, null, error);
+        client.fail(RequestType.DECIDE_PROPOSAL, new DecideProposalRequest(1, true), error);
+    }
+
     // minimal client, opens the streams in the same order as AbstractClient
     private static class TestClient implements Closeable {
         private final Socket socket;

@@ -18,6 +18,7 @@
             <Button fx:id="signupButton" mnemonicParsing="false" onAction="#gotoSignup" text="Signup" />
             <Button fx:id="profileButton" mnemonicParsing="false" onAction="#gotoProfile" text="My Profile" />
             <Button fx:id="complaintsButton" mnemonicParsing="false" onAction="#gotoComplaints" text="Complaints" />
+            <Button fx:id="proposalsButton" mnemonicParsing="false" onAction="#gotoProposals" text="Proposals" />
             <Button fx:id="logoutButton" mnemonicParsing="false" onAction="#logout" text="Logout" />
          </children>
          <padding>

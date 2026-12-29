@@ -20,7 +20,9 @@ public class Request implements Serializable {
         GET_PROFILE,
         UPDATE_PROFILE,
         GET_COMPLAINTS,
-        PROPOSE_RESOLUTION
+        PROPOSE_RESOLUTION,
+        GET_PROPOSALS,
+        DECIDE_PROPOSAL
     }
 
     //Fields

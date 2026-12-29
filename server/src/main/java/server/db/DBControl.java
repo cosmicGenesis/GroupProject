@@ -170,6 +170,30 @@ public class DBControl {
         });
     }
 
+    // updates the proposal and its complaint together, returns false if the proposal isn't pending
+    public boolean decideProposal(int proposalId, SystemAdmin decisionMaker, boolean approved) {
+        return executeInTransaction("decideProposal", decisionMaker, session -> {
+            ComplaintHandlingProposal proposal = session.get(ComplaintHandlingProposal.class, proposalId);
+            if (proposal == null || proposal.getStatus() != ComplaintHandlingProposal.ProposalStatus.PENDING) {
+                return false;
+            }
+            Complaint complaint = proposal.getComplaint();
+            if (complaint == null) {
+                return false;
+            }
+            proposal.setDecisionMaker(decisionMaker);
+            if (approved) {
+                proposal.setStatus(ComplaintHandlingProposal.ProposalStatus.APPROVED);
+                complaint.setStatus(Complaint.ComplaintStatus.PROCESSED);
+            } else {
+                // the rejected proposal is kept, and the complaint can get a new one
+                proposal.setStatus(ComplaintHandlingProposal.ProposalStatus.REJECTED);
+                complaint.setStatus(Complaint.ComplaintStatus.PENDING);
+            }
+            return true;
+        });
+    }
+
     public static synchronized DBControl getInstance() {
         if(instance==null){
             instance=new DBControl();

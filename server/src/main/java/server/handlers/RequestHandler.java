@@ -1,6 +1,7 @@
 package server.handlers;
 
 import entities.data.users.CustomerServiceRep;
+import entities.data.users.SystemAdmin;
 import entities.data.users.User;
 import entities.utils.communication.Request;
 import entities.utils.communication.payloads.requests.*;
@@ -71,6 +72,14 @@ public class RequestHandler {
             case PROPOSE_RESOLUTION: {
                 User rep = requireRole(client, CustomerServiceRep.class);
                 complaintService.proposeResolution(rep, getData(request, ProposeResolutionRequest.class));
+                return null;
+            }
+            case GET_PROPOSALS:
+                requireRole(client, SystemAdmin.class);
+                return complaintService.getProposals();
+            case DECIDE_PROPOSAL: {
+                User admin = requireRole(client, SystemAdmin.class);
+                complaintService.decideProposal(admin, getData(request, DecideProposalRequest.class));
                 return null;
             }
             default:

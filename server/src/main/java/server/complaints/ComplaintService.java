@@ -5,16 +5,19 @@ import entities.data.feedback.complaints.Complaint;
 import entities.data.feedback.complaints.ComplaintHandlingProposal;
 import entities.data.feedback.complaints.resolutions.*;
 import entities.data.users.CustomerServiceRep;
+import entities.data.users.SystemAdmin;
 import entities.data.users.User;
+import entities.utils.communication.payloads.requests.DecideProposalRequest;
 import entities.utils.communication.payloads.requests.ProposeResolutionRequest;
 import entities.utils.communication.payloads.responses.ComplaintInfo;
+import entities.utils.communication.payloads.responses.ProposalInfo;
 import server.auth.RequestFailedException;
 import server.db.DBControl;
 
 import java.util.*;
 
 /**
- * The customer service rep's side of complaint handling: viewing complaints and proposing resolutions.
+ * Complaint handling: the customer service rep proposes resolutions, the system admin approves or rejects them.
  */
 public class ComplaintService {
     private static final int WARNING_MAX = 1000; // size of the warn_contents column
@@ -75,5 +78,52 @@ public class ComplaintService {
         if (!db.saveProposal(new ComplaintHandlingProposal(complaint, resolutions, (CustomerServiceRep) loggedInUser))) {
             throw new RequestFailedException("This complaint is already being handled");
         }
+    }
+
+    public List<ProposalInfo> getProposals() {
+        // everything is loaded together, like in getComplaints
+        List<ComplaintHandlingProposal> proposals = db.request(ComplaintHandlingProposal.class, null,
+                List.of("complaint.order.event.client", "complaint.order.supplier",
+                        "proposer", "decisionMaker", "proposedResolutions"));
+        List<ProposalInfo> result = new ArrayList<>();
+        for (ComplaintHandlingProposal proposal : proposals) {
+            result.add(toInfo(proposal));
+        }
+        return result;
+    }
+
+    // approving closes the complaint, rejecting returns it to the customer service rep
+    public void decideProposal(User loggedInUser, DecideProposalRequest request) throws RequestFailedException {
+        if (!(loggedInUser instanceof SystemAdmin)) {
+            throw new RequestFailedException("Only a system admin can decide on a proposal");
+        }
+        if (!db.decideProposal(request.getProposalId(), (SystemAdmin) loggedInUser, request.isApproved())) {
+            throw new RequestFailedException("This proposal has already been decided");
+        }
+    }
+
+    //helper funcs
+    private ProposalInfo toInfo(ComplaintHandlingProposal proposal) {
+        String warningText = null;
+        double discountFactor = 0;
+        boolean hasWarning = false;
+        boolean hasDiscount = false;
+        for (ComplaintResolution resolution : proposal.getProposedResolutions()) {
+            if (resolution instanceof WarnSupplierResolution) {
+                hasWarning = true;
+                warningText = ((WarnSupplierResolution) resolution).getContents();
+            } else if (resolution instanceof DiscountResolution) {
+                hasDiscount = true;
+                discountFactor = ((DiscountResolution) resolution).getDiscountFactor();
+            }
+        }
+        Complaint complaint = proposal.getComplaint();
+        Order order = complaint.getOrder();
+        SystemAdmin decisionMaker = proposal.getDecisionMaker(); // null until decided
+        return new ProposalInfo(proposal.getId(), proposal.getStatus(), complaint.getId(), complaint.getDescription(),
+                order.getEvent().getClient().getFullName(), order.getSupplier().getFullName(),
+                order.getDateTime(), order.getPrice(), proposal.getProposer().getFullName(),
+                decisionMaker == null ? null : decisionMaker.getFullName(),
+                hasWarning, warningText, hasDiscount, discountFactor);
     }
 }
