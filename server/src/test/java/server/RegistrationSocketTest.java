@@ -51,7 +51,7 @@ public class RegistrationSocketTest {
     }
 
     @Test
-    public void supplierRegistersEditsAndLogsBackIn() throws Exception {
+    public void supplierRegistersEditsAndLogsOut() throws Exception {
         try (TestClient client = new TestClient()) {
             UserInfo registered = client.succeed(RequestType.REGISTER,
                     new RegisterSupplierRequest("sock_dj", PASSWORD, "DJ", "old"));
@@ -59,14 +59,13 @@ public class RegistrationSocketTest {
             // registering also logs in
             assertEquals("old", client.<UserInfo>succeed(RequestType.GET_PROFILE, null).getDetails());
             client.succeed(RequestType.UPDATE_PROFILE, new UpdateProfileRequest("DJ", "new"));
+            UserInfo updated = client.succeed(RequestType.GET_PROFILE, null);
+            assertEquals("new", updated.getDetails());
+            assertEquals(SupplierStatus.PENDING, updated.getSupplierStatus());
             client.succeed(RequestType.LOGOUT, null);
             client.fail(RequestType.GET_PROFILE, null, "Please log in first");
         }
-        try (TestClient client = new TestClient()) {
-            UserInfo loggedIn = client.succeed(RequestType.LOGIN, new LoginRequest("sock_dj", PASSWORD));
-            assertEquals("new", loggedIn.getDetails());
-            assertEquals(SupplierStatus.PENDING, loggedIn.getSupplierStatus());
-        }
+        // TODO after merging SprintOne-Login: log back in and check the saved profile
     }
 
     @Test
@@ -90,7 +89,6 @@ public class RegistrationSocketTest {
             second.fail(RequestType.UPDATE_PROFILE, new UpdateProfileRequest("X", "Y"), "Please log in first");
             first.fail(RequestType.REGISTER, new RegisterClientRequest("sock_other", PASSWORD, "Dana"),
                     "Please log out first");
-            first.fail(RequestType.LOGIN, new LoginRequest("sock_first", PASSWORD), "Please log out first");
         }
     }
 
@@ -102,7 +100,6 @@ public class RegistrationSocketTest {
             SystemAdmin admin = new SystemAdmin("sock_admin", PASSWORD, "Admin");
             client.fail(RequestType.REGISTER, admin, "Invalid request data");
             client.fail(RequestType.CREATE, admin, "Unsupported request");
-            client.fail(RequestType.LOGIN, "text", "Invalid request data");
             client.fail(null, null, "Unsupported request");
             assertEquals(0, MySqlTestSupport.count(jdbc, "SELECT COUNT(*) FROM users WHERE username = 'sock_admin'"));
 

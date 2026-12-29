@@ -49,10 +49,6 @@ public class RequestHandler {
                 requireLoggedOut(client);
                 return startSession(client, authService.register(getData(request, RegisterRequest.class)));
             }
-            case LOGIN: {
-                requireLoggedOut(client);
-                return startSession(client, authService.login(getData(request, LoginRequest.class)));
-            }
             case LOGOUT:
                 client.setInfo(USER_ID, null);
                 return null;

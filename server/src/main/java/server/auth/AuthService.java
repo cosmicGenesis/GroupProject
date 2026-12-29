@@ -8,7 +8,7 @@ import entities.utils.validation.RegistrationValidator;
 import server.db.DBControl;
 
 /**
- * Registration, login and profile logic, independent of the network layer.
+ * Registration and profile logic, independent of the network layer.
  * Expected failures throw RequestFailedException, DB failures throw a RuntimeException.
  */
 public class AuthService {
@@ -34,20 +34,6 @@ public class AuthService {
                 throw usernameTaken();
             }
             throw new RequestFailedException("Registration failed, please try again later");
-        }
-        return toUserInfo(user);
-    }
-
-    public UserInfo login(LoginRequest request) throws RequestFailedException {
-        User user = db.findUserByUsername(RegistrationValidator.normalize(request.getUsername()));
-        // same message in both cases, doesn't reveal which usernames exist
-        if (user == null || !PasswordHasher.verify(request.getPassword(), user.getPassword())) {
-            throw new RequestFailedException("Wrong username or password");
-        }
-        // checked only after the password, doesn't reveal that the account exists.
-        // A supplier with SupplierStatus.BLOCKED may still log in
-        if (user.getStatus() == User.UserStatus.BLOCKED) {
-            throw new RequestFailedException("This account is blocked");
         }
         return toUserInfo(user);
     }
