@@ -55,7 +55,7 @@ public class MainScreenController extends RequestScreenController {
 
     @FXML
     void gotoLogin(ActionEvent event) {
-        goTo("/GeneralViews/login", "Login");
+
     }
 
     @FXML

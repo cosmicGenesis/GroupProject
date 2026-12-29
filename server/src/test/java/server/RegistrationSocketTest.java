@@ -1,7 +1,6 @@
 package server;
 
 import entities.data.users.Supplier.SupplierStatus;
-import entities.data.users.CustomerServiceRep;
 import entities.data.users.SystemAdmin;
 import entities.utils.communication.Request;
 import entities.utils.communication.Request.RequestType;
@@ -11,8 +10,6 @@ import entities.utils.notifs.Warning;
 import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
-import server.auth.PasswordHasher;
-import server.db.DBControl;
 import server.db.MySqlTestSupport;
 
 import java.io.*;
@@ -20,7 +17,6 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.sql.Connection;
-import java.util.List;
 
 import static org.junit.Assert.*;
 
@@ -55,7 +51,7 @@ public class RegistrationSocketTest {
     }
 
     @Test
-    public void supplierRegistersEditsAndLogsBackIn() throws Exception {
+    public void supplierRegistersEditsAndLogsOut() throws Exception {
         try (TestClient client = new TestClient()) {
             UserInfo registered = client.succeed(RequestType.REGISTER,
                     new RegisterSupplierRequest("sock_dj", PASSWORD, "DJ", "old"));
@@ -63,14 +59,13 @@ public class RegistrationSocketTest {
             // registering also logs in
             assertEquals("old", client.<UserInfo>succeed(RequestType.GET_PROFILE, null).getDetails());
             client.succeed(RequestType.UPDATE_PROFILE, new UpdateProfileRequest("DJ", "new"));
+            UserInfo updated = client.succeed(RequestType.GET_PROFILE, null);
+            assertEquals("new", updated.getDetails());
+            assertEquals(SupplierStatus.PENDING, updated.getSupplierStatus());
             client.succeed(RequestType.LOGOUT, null);
             client.fail(RequestType.GET_PROFILE, null, "Please log in first");
         }
-        try (TestClient client = new TestClient()) {
-            UserInfo loggedIn = client.succeed(RequestType.LOGIN, new LoginRequest("sock_dj", PASSWORD));
-            assertEquals("new", loggedIn.getDetails());
-            assertEquals(SupplierStatus.PENDING, loggedIn.getSupplierStatus());
-        }
+        // TODO after merging SprintOne-Login: log back in and check the saved profile
     }
 
     @Test
@@ -94,7 +89,6 @@ public class RegistrationSocketTest {
             second.fail(RequestType.UPDATE_PROFILE, new UpdateProfileRequest("X", "Y"), "Please log in first");
             first.fail(RequestType.REGISTER, new RegisterClientRequest("sock_other", PASSWORD, "Dana"),
                     "Please log out first");
-            first.fail(RequestType.LOGIN, new LoginRequest("sock_first", PASSWORD), "Please log out first");
         }
     }
 
@@ -106,7 +100,6 @@ public class RegistrationSocketTest {
             SystemAdmin admin = new SystemAdmin("sock_admin", PASSWORD, "Admin");
             client.fail(RequestType.REGISTER, admin, "Invalid request data");
             client.fail(RequestType.CREATE, admin, "Unsupported request");
-            client.fail(RequestType.LOGIN, "text", "Invalid request data");
             client.fail(null, null, "Unsupported request");
             assertEquals(0, MySqlTestSupport.count(jdbc, "SELECT COUNT(*) FROM users WHERE username = 'sock_admin'"));
 
@@ -132,21 +125,12 @@ public class RegistrationSocketTest {
             client.fail(RequestType.GET_COMPLAINTS, null, notAllowed);
             client.fail(RequestType.PROPOSE_RESOLUTION, proposal, notAllowed);
             client.succeed(RequestType.LOGOUT, null);
-
-            assertTrue(DBControl.getInstance().create(
-                    new CustomerServiceRep("sock_rep", PasswordHasher.hash(PASSWORD), "Rep")));
-            client.succeed(RequestType.LOGIN, new LoginRequest("sock_rep", PASSWORD));
-            assertNotNull(client.<List<?>>succeed(RequestType.GET_COMPLAINTS, null));
-            client.fail(RequestType.PROPOSE_RESOLUTION, null, "Invalid request data");
+            // TODO after merging SprintOne-Login: log in as a CustomerServiceRep and check that it is allowed
         }
     }
 
     @Test
     public void onlyAdminsCanDecideProposals() throws Exception {
-        assertTrue(DBControl.getInstance().create(
-                new CustomerServiceRep("sock_rep2", PasswordHasher.hash(PASSWORD), "Rep")));
-        assertTrue(DBControl.getInstance().create(
-                new SystemAdmin("sock_admin2", PasswordHasher.hash(PASSWORD), "Admin")));
         try (TestClient client = new TestClient()) {
             assertCantDecide(client, "Please log in first");
 
@@ -157,14 +141,7 @@ public class RegistrationSocketTest {
             client.succeed(RequestType.REGISTER, new RegisterSupplierRequest("sock_supplier2", PASSWORD, "DJ", "details"));
             assertCantDecide(client, "You are not allowed to do this");
             client.succeed(RequestType.LOGOUT, null);
-
-            client.succeed(RequestType.LOGIN, new LoginRequest("sock_rep2", PASSWORD));
-            assertCantDecide(client, "You are not allowed to do this");
-            client.succeed(RequestType.LOGOUT, null);
-
-            client.succeed(RequestType.LOGIN, new LoginRequest("sock_admin2", PASSWORD));
-            assertNotNull(client.<List<?>>succeed(RequestType.GET_PROPOSALS, null));
-            client.fail(RequestType.DECIDE_PROPOSAL, null, "Invalid request data");
+            // TODO after merging SprintOne-Login: log in as a CustomerServiceRep (rejected) and a SystemAdmin (allowed)
         }
     }
 

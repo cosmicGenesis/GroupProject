@@ -122,55 +122,6 @@ public class AuthServiceTest {
         assertEquals(1, count("SELECT COUNT(*) FROM users WHERE username = ?", username));
     }
 
-    //login
-    @Test
-    public void loginAcceptsOnlyCorrectCredentials() throws Exception {
-        UserInfo registered = registerSupplier();
-        UserInfo info = auth.login(new LoginRequest(" " + registered.getUsername() + " ", PASSWORD));
-        assertEquals(registered.getId(), info.getId());
-        assertEquals(SupplierStatus.PENDING, info.getSupplierStatus());
-
-        String error = "Wrong username or password";
-        assertFails(error, () -> auth.login(new LoginRequest(registered.getUsername(), "password2")));
-        assertFails(error, () -> auth.login(new LoginRequest(registered.getUsername(), null)));
-        assertFails(error, () -> auth.login(new LoginRequest("no_such_user", PASSWORD)));
-        assertFails(error, () -> auth.login(new LoginRequest(null, null)));
-    }
-
-    @Test
-    public void loginReturnsRoleOfCompanyEmployees() throws Exception {
-        // these accounts are created outside the registration
-        User admin = new SystemAdmin(newUsername(), PasswordHasher.hash(PASSWORD), "Admin");
-        User rep = new CustomerServiceRep(newUsername(), PasswordHasher.hash(PASSWORD), "Rep");
-        assertTrue(db.create(admin));
-        assertTrue(db.create(rep));
-        assertEquals(UserRole.SYSTEM_ADMIN, auth.login(new LoginRequest(admin.getUsername(), PASSWORD)).getRole());
-        assertEquals(UserRole.CUSTOMER_SERVICE_REP, auth.login(new LoginRequest(rep.getUsername(), PASSWORD)).getRole());
-    }
-
-    @Test
-    public void loginRejectsBlockedUserOnlyAfterCorrectPassword() throws Exception {
-        String username = auth.register(new RegisterClientRequest(newUsername(), PASSWORD, "Dana")).getUsername();
-        User user = db.findUserByUsername(username);
-        user.setStatus(User.UserStatus.BLOCKED);
-        assertTrue(db.update(user));
-
-        assertFails("This account is blocked", () -> auth.login(new LoginRequest(username, PASSWORD)));
-        // same message as for an account that doesn't exist
-        assertFails("Wrong username or password", () -> auth.login(new LoginRequest(username, "password2")));
-    }
-
-    @Test
-    public void loginAcceptsSupplierWithBlockedSupplierStatus() throws Exception {
-        String username = registerSupplier().getUsername();
-        Supplier supplier = (Supplier) db.findUserByUsername(username);
-        supplier.setSupplierStatus(SupplierStatus.BLOCKED);
-        assertTrue(db.update(supplier));
-
-        assertEquals(User.UserStatus.OK, db.findUserByUsername(username).getStatus());
-        assertEquals(SupplierStatus.BLOCKED, auth.login(new LoginRequest(username, PASSWORD)).getSupplierStatus());
-    }
-
     //profile
     @Test
     public void updateProfileKeepsStatusAndServices() throws Exception {
@@ -190,8 +141,8 @@ public class AuthServiceTest {
                 + " AND rating = 4.5 AND balance = 70", id));
         assertEquals(1, count("SELECT COUNT(*) FROM services WHERE supplier_id = ?", id));
         assertEquals(1, count("SELECT COUNT(*) FROM supplier_price_table WHERE supplier_id = ?", id));
-        // the password still works
-        assertEquals(id, auth.login(new LoginRequest(info.getUsername(), PASSWORD)).getId());
+        // the password is unchanged
+        assertTrue(PasswordHasher.verify(PASSWORD, db.findUserByUsername(info.getUsername()).getPassword()));
     }
 
     @Test
