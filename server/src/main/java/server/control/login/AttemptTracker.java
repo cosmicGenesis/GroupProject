@@ -1,5 +1,6 @@
 package server.control.login;
 
+import javax.print.DocFlavor;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class AttemptTracker {
@@ -29,6 +30,14 @@ public class AttemptTracker {
         }
         this.states.replace(username,failedAttempts);
         return wasBlocked;
+    }
+
+    public void resetFailedAttempts(String username) {
+        // handle first add
+        if(!this.states.containsKey(username)) {
+            this.addUser(username);
+        }
+        this.states.replace(username,0);
     }
 
     public int getFailedAttempts(String username) {

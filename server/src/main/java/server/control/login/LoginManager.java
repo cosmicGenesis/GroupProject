@@ -29,12 +29,13 @@ public class LoginManager {
         }
 
         // check password
+        AttemptTracker tracker = AttemptTracker.getInstance();
         if(u.getPassword().equals(req.getPassword())) {
-            //correct login
+            //correct login, reset failed attempts and send the user
+            tracker.resetFailedAttempts(u.getUsername());
             return LoginResponse.genSuccess(u);
         } else {
             //invalid login
-            AttemptTracker tracker = AttemptTracker.getInstance();
             if(tracker.increaseFailedAttempts(req.getUsername())){
                 u.setStatus(User.UserStatus.BLOCKED);
                 if (!DBControl.getInstance().update(u)) {
