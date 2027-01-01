@@ -374,6 +374,10 @@ public class CatalogController {
                                     Supplier.SupplierStatus.BLOCKED
                             ),new SqlFilter(
                                     "supplierStatus",
+                                    SqlFilter.Sign.NE,
+                                    Supplier.SupplierStatus.PENDING
+                            ),new SqlFilter(
+                                    "supplierStatus",
                                     SqlFilter.Sign.NOT_NULL
                             ))
                     ),
